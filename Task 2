@@ -1,0 +1,132 @@
+"""
+Simple Stock Tracker
+Calculates total investment value based on manually defined stock prices.
+
+"""
+import csv
+from datetime import datetime
+
+# Hardcoded dictionary of stock prices (per share)
+STOCK_PRICES = {
+    "AAPL": 180,
+    "TSLA": 250,
+    "GOOGL": 140,
+    "AMZN": 175,
+    "MSFT": 420,
+}
+
+def get_user_holdings():
+    """
+    Ask the user for stock names and quantities.
+    Returns a dictionary like {"AAPL": 10, "TSLA": 5}.
+    """
+    holdings = {}
+    print("Available stocks:", ", ".join(STOCK_PRICES.keys()))
+    print("Enter stock name and quantity. Type 'done' as the stock name to finish.\n")
+
+    while True:
+        name = input("Stock name: ").strip().upper()
+        if name == "DONE":
+            break
+
+        if name not in STOCK_PRICES:
+            print(f"  '{name}' not found in price list. Try again.\n")
+            continue
+
+        qty_input = input(f"Quantity of {name}: ").strip()
+        try:
+            qty = float(qty_input)
+            if qty <= 0:
+                print("  Quantity must be positive.\n")
+                continue
+        except ValueError:
+            print("  Invalid number. Try again.\n")
+            continue
+
+        # Add to existing quantity if the stock was already entered
+        holdings[name] = holdings.get(name, 0) + qty
+        print(f"  Added {qty} shares of {name}.\n")
+
+    return holdings
+
+def calculate_investment(holdings):
+    """
+    Given a dict of {stock: quantity}, calculate value per stock and total.
+    Returns (details_list, total_value) where details_list is a list of
+    (stock, quantity, price, value) tuples.
+    """
+    details = []
+    total = 0.0
+
+    for stock, qty in holdings.items():
+        price = STOCK_PRICES[stock]
+        value = price * qty
+        total += value
+        details.append((stock, qty, price, value))
+
+    return details, total
+
+
+def display_summary(details, total):
+    print("\n--- Investment Summary ---")
+    print(f"{'Stock':<8}{'Qty':>8}{'Price':>10}{'Value':>12}")
+    for stock, qty, price, value in details:
+        print(f"{stock:<8}{qty:>8.2f}{price:>10.2f}{value:>12.2f}")
+    print("-" * 38)
+    print(f"{'Total Investment Value:':<26}{total:>12.2f}\n")
+
+
+def save_to_file(details, total):
+    """
+    Optionally save the summary to a .txt or .csv file.
+    """
+    choice = input("Save results to a file? (txt/csv/no): ").strip().lower()
+
+    if choice == "no" or choice == "":
+        print("Not saving to file.")
+        return
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    if choice == "txt":
+        filename = f"investment_summary_{timestamp}.txt"
+        with open(filename, "w") as f:
+            f.write("Stock Investment Summary\n")
+            f.write(f"Generated: {datetime.now().isoformat(timespec='seconds')}\n\n")
+            f.write(f"{'Stock':<8}{'Qty':>8}{'Price':>10}{'Value':>12}\n")
+            for stock, qty, price, value in details:
+                f.write(f"{stock:<8}{qty:>8.2f}{price:>10.2f}{value:>12.2f}\n")
+            f.write("-" * 38 + "\n")
+            f.write(f"{'Total Investment Value:':<26}{total:>12.2f}\n")
+        print(f"Saved to {filename}")
+
+    elif choice == "csv":
+        filename = f"investment_summary_{timestamp}.csv"
+        with open(filename, "w", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["Stock", "Quantity", "Price", "Value"])
+            for stock, qty, price, value in details:
+                writer.writerow([stock, qty, price, value])
+            writer.writerow([])
+            writer.writerow(["Total Investment Value", "", "", total])
+        print(f"Saved to {filename}")
+
+    else:
+        print("Unrecognized option. Not saving to file.")
+
+
+def main():
+    print("=== Simple Stock Tracker ===\n")
+    holdings = get_user_holdings()
+
+    if not holdings:
+        print("No valid stocks entered. Exiting.")
+        return
+
+    details, total = calculate_investment(holdings)
+    display_summary(details, total)
+    save_to_file(details, total)
+
+
+if __name__ == "__main__":
+    main()
